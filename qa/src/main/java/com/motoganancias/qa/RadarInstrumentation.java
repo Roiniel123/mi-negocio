@@ -93,7 +93,11 @@ public class RadarInstrumentation extends Instrumentation {
  void runChecks()throws Exception{
   shell("logcat -c");shell("pm clear "+APP);shell("appops set "+APP+" SYSTEM_ALERT_WINDOW deny");shell("pm grant "+APP+" android.permission.POST_NOTIFICATIONS");launch();
   check(value("permission_status").contains("Falta"),"Avisa al faltar permiso");click("start");check(find("bubble")==null&&!serviceRunning(),"Sin permiso no inicia servicio");shot("sin_permiso");
-  click("permission");check(shell("dumpsys activity activities").contains("com.android.settings"),"Abre permiso de Android");shell("appops set "+APP+" SYSTEM_ALERT_WINDOW allow");startBubble();
+  click("permission");check(shell("dumpsys activity activities").contains("com.android.settings"),"Abre permiso de Android");
+  long settingsDeadline=SystemClock.uptimeMillis()+20000;AccessibilityNodeInfo settingsApp;
+  do{settingsApp=text("Moto Radar Flotante");if(settingsApp!=null&&settingsApp.isVisibleToUser())break;SystemClock.sleep(200);}while(SystemClock.uptimeMillis()<settingsDeadline);
+  check(settingsApp!=null&&settingsApp.isVisibleToUser(),"Ajustes de superposición completamente visibles");
+  shell("appops set "+APP+" SYSTEM_ALERT_WINDOW allow");key(KeyEvent.KEYCODE_BACK);startBubble();
   check(serviceRunning(),"Servicio activo tras activación");Rect original=rect("bubble");shot("burbuja");
   shell("am start -W -n "+QA+"/.UnderlayActivity");pause();outsideTap("bubble",1);
   Rect b=rect("bubble");swipe(b.centerX(),b.centerY(),140,100);Rect moved=rect("bubble");check(Math.abs(moved.left-b.left)>50&&Math.abs(moved.top-b.top)>50,"Burbuja se mueve en ambos ejes");check(find("panel")==null,"Arrastrar no abre panel");
