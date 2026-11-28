@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preparar y publicar estructura Android
         run: |
-          if [ -f MotoRadar-6.0-proyecto.zip ] && ! sha256sum -c .source-archive.sha256 >/dev/null 2>&1; then
+          if [ -f MotoRadar-6.0-proyecto.zip ] && ! sha256sum MotoRadar-6.0-proyecto.zip | cmp -s - .source-archive.sha256; then
             unzip -q -o MotoRadar-6.0-proyecto.zip
             sha256sum MotoRadar-6.0-proyecto.zip > .source-archive.sha256
             git add .source-archive.sha256 app qa fixture gradle gradlew gradlew.bat build.gradle settings.gradle gradle.properties README.md .gitignore scripts tests dist evidence
