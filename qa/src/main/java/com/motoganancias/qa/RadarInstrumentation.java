@@ -66,7 +66,7 @@ public class RadarInstrumentation extends Instrumentation {
   if(find("content_scroll")==null){AccessibilityNodeInfo main=find("main_scroll");for(int i=0;i<10&&main!=null;i++){if(!main.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();main=find("main_scroll");}}
   for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null)s=find("main_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
  }
- String value(String id)throws Exception{reveal(id);return String.valueOf(waitNode(id).getText());}
+ String value(String id)throws Exception{reveal(id);AccessibilityNodeInfo n=waitNode(id);return n.isShowingHintText()?"":String.valueOf(n.getText());}
  void set(String id,String value)throws Exception{reveal(id);click(id);Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value);if(!waitNode(id).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))throw new AssertionError("No se puede editar "+id);pause();if(!value.equals(value(id)))throw new AssertionError("Texto incorrecto "+id);key(KeyEvent.KEYCODE_ENTER);}
  void order(String p,String km,String back,String min)throws Exception{scrollTop();set("pay",p);set("distance",km);set("return_distance",back);set("minutes",min);scrollTop();}
  void shot(String name)throws Exception{Bitmap b=ui.takeScreenshot();if(b==null)throw new AssertionError("Sin captura");try(FileOutputStream f=new FileOutputStream(new File(out,String.format(Locale.US,"%02d_%s.png",++images,name)))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
