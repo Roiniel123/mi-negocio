@@ -1,12 +1,21 @@
-# Estado de validación: candidato corregido de teclado
+# Validación final aprobada
 
 28 de noviembre de 2026.
 
-- Código y flujo publicados en Roiniel123/mi-negocio/main.
-- 47 comprobaciones matemáticas aprobadas localmente y en GitHub.
-- Emuladores Android 15 y 16 iniciaron la app y comprobaron permiso, servicio, burbuja, movimiento, apertura, panel compacto y controles visibles.
-- La prueba descubrió que el teclado no recibía el foco: se corrigió haciendo el panel enfocable y conservando paso de toques fuera de él.
-- Este nuevo candidato firmado todavía debe completar las pruebas de interfaz. No se ha entregado como APK aprobado.
-- La firma privada se conserva fuera del repositorio.
+- 47 comprobaciones matemáticas aprobadas.
+- 54 comprobaciones de interfaz aprobadas en Android 15 (API 35).
+- 54 comprobaciones de interfaz aprobadas en Android 16 (API 36).
+- Compilación, análisis Android, firma y comparación del código y recursos del APK contra una reconstrucción release: aprobados.
+- Se probaron permiso, arranque, servicio, burbuja, movimiento, controles visibles, teclado y escritura real, cálculos, colores, ajustes, cambios de tamaño, minimizar, paso de toques, rotación, persistencia, letra grande, cierre desde el panel y notificación, ausencia de ventanas y servicio al cerrar, y ausencia de excepciones fatales.
 
-- El candidato corrigió el teclado y aprobó 34 comprobaciones en Android 15, incluidos cálculos, colores, tamaños, minimizar y movimiento. Se ajustó la sincronización de accesibilidad y la selección de puntos exteriores visibles para completar la prueba.
+Ejecución completa: https://github.com/Roiniel123/mi-negocio/actions/runs/46162507371
+
+Commit fuente probado: a19bd8b531416de424a5f8a15ae6ba7219b051ed
+
+APK: dist/MotoRadar-5.0.apk
+
+SHA-256: 6a6b6d169bde4af1a932ae9fac37b2e668c6378e22908d31c12207b80e8682af
+
+Los artefactos evidencia-api-35 y evidencia-api-36 contienen el resultado JSON, capturas originales, datos del emulador, checksum e historial logcat. MotoRadar-APK-PROBADO se publicó solo después de aprobar ambos emuladores. Los archivos build.txt y lint.txt de esta carpeta son registros locales de preparación; los registros de la ejecución enlazada son la evidencia final autoritativa.
+
+Alcance: emuladores con una aplicación de prueba independiente debajo. No se probó en un Galaxy A55 físico ni directamente con cuentas iFood/99Food. La firma privada se conserva fuera de GitHub.
