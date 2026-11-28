@@ -112,7 +112,7 @@ public class OverlayService extends Service {
     }
     private void releaseInput() {
         hideKeyboard();
-        if(overlay!=null) { overlay.clearFocus(); params.flags|=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; updateWindow(); }
+        if(overlay!=null) { overlay.clearFocus(); if(expanded) overlay.requestFocus(); }
     }
     private void updateWindow() {
         if(overlay==null || !overlay.isAttachedToWindow())return;
@@ -126,11 +126,15 @@ public class OverlayService extends Service {
     private void inputFocus(EditText field) {
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
         field.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,-"));
+        field.setRawInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         field.setSelectAllOnFocus(true);
         field.setOnTouchListener((v,e)->{
-            if(e.getActionMasked()==MotionEvent.ACTION_DOWN && (params.flags&WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)!=0) {
-                params.flags&=~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;updateWindow();
-                field.post(()->{field.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);});
+            if(e.getActionMasked()==MotionEvent.ACTION_DOWN) {
+                field.requestFocus();
+                field.postDelayed(()->{
+                    if(field.isAttachedToWindow() && field.hasWindowFocus() && field.isFocused())
+                        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
+                },150);
             }
             return false;
         });
@@ -195,8 +199,8 @@ public class OverlayService extends Service {
         params.format = PixelFormat.TRANSLUCENT;
         params.gravity = Gravity.TOP | Gravity.START;
         params.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
-        params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+                | (open ? 0 : WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+        params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         params.width = open ? dp(prefs.getInt("panelWidth", 310)) : dp(prefs.getInt("bubbleSize", 56));
         params.height = open ? dp(prefs.getInt("panelHeight", 450)) : dp(prefs.getInt("bubbleSize", 56));
         params.width = Math.min(params.width, screenWidth() - dp(8));
@@ -273,6 +277,7 @@ public class OverlayService extends Service {
 
     private View makeCard() {
         LinearLayout outer=new LinearLayout(this);outer.setId(R.id.panel);outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setFocusableInTouchMode(true);outer.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
         outer.setPadding(dp(8),dp(6),dp(8),dp(6));outer.setBackground(rounded(BG,16));
         LinearLayout card=new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -350,6 +355,7 @@ public class OverlayService extends Service {
         scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(true);
         scroll.setBackground(rounded(BG,16));scroll.addView(card);
         outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        outer.requestFocus();
         return outer;
     }
 

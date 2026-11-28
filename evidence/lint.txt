@@ -55,28 +55,28 @@
    The unique silhouette implies that your launcher icon should not be a
    filled square.
 
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:130: Warning: Custom view `EditText` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:131: Warning: Custom view `EditText` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
         field.setOnTouchListener((v,e)->{
         ^
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:130: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:131: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
         field.setOnTouchListener((v,e)->{
                                  ^
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:208: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:212: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
         overlay.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_OUTSIDE){releaseInput();return true;}return false;});
                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:209: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:213: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
         if(!open) overlay.setOnTouchListener((v,e)->dragOrToggle(e,true));
                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:225: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:229: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
         bubble.setOnTouchListener((v, event) -> dragOrToggle(event, true));
         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:225: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:229: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
         bubble.setOnTouchListener((v, event) -> dragOrToggle(event, true));
                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:286: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:291: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
         drag.setOnTouchListener((v,e)->dragOrToggle(e,false));
         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:286: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:291: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
         drag.setOnTouchListener((v,e)->dragOrToggle(e,false));
                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -99,13 +99,13 @@
 /workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/MainActivity.java:61: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             permissionStatus.setText("Burbuja detenida.");});
                                      ~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:388: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:394: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             verdict.setText("INGRESA DATOS VÁLIDOS");
                             ~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:390: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:396: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
             metrics.setText("Incluye recogida, trayecto, espera y regreso estimado.");
                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:440: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:446: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
         if(settingsError!=null)settingsError.setText("Valores inválidos. Consumo y metas > 0; porcentaje entre 0 y 100.");
                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
