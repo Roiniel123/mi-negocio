@@ -63,6 +63,7 @@ public class RadarInstrumentation extends Instrumentation {
  boolean keyboard(){if(Build.VERSION.SDK_INT>=33)ui.clearCache();for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;return false;}
  void scrollTop(){for(int i=0;i<12;i++){AccessibilityNodeInfo n=find("content_scroll");if(n==null||!n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();}}
  void reveal(String id)throws Exception{
+  if(find("content_scroll")==null){AccessibilityNodeInfo main=find("main_scroll");for(int i=0;i<10&&main!=null;i++){if(!main.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();main=find("main_scroll");}}
   for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null)s=find("main_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
  }
  String value(String id)throws Exception{reveal(id);return String.valueOf(waitNode(id).getText());}
@@ -85,7 +86,7 @@ public class RadarInstrumentation extends Instrumentation {
   }
   throw new AssertionError("Sin zona exterior visible y libre del teclado");
  }
- boolean serviceRunning()throws Exception{return shell("dumpsys activity services "+APP).contains("ServiceRecord{");}
+ boolean serviceRunning()throws Exception{return shell("dumpsys activity services "+APP+"/.OverlayService").contains("ServiceRecord{");}
  void launch()throws Exception{shell("am start -W -f 0x14000000 -n "+APP+"/.MainActivity");pause();}
  void startBubble()throws Exception{launch();click("start");waitNode("bubble");}
  void settings()throws Exception{scrollTop();reveal("settings_toggle");click("settings_toggle");}
@@ -155,8 +156,8 @@ public class RadarInstrumentation extends Instrumentation {
   launch();click("auto_read");check(text("Leer ofertas de iFood y 99")!=null,"Consentimiento antes de leer");
   AccessibilityNodeInfo consent=text("ACTIVAR LECTURA");check(consent!=null,"Activación explícita disponible");consent.performAction(AccessibilityNodeInfo.ACTION_CLICK);SystemClock.sleep(1500);
   shell("settings put secure enabled_accessibility_services "+APP+"/.OrderReaderService");shell("settings put secure accessibility_enabled 1");SystemClock.sleep(1500);
-  startBubble();fixture("br.com.ifood.driver.app","good");waitNode("panel");awaitText("reading_status","AUTO · iFood");
-  check(value("pay").equals("16.00")&&value("distance").equals("4.00")&&value("minutes").equals("20.00"),"iFood SIMULADO rellena tres campos automáticamente");
+  startBubble();click("bubble");set("return_distance","1");click("minimize");fixture("br.com.ifood.driver.app","good");waitNode("panel");awaitText("reading_status","AUTO · iFood");
+  check(value("pay").equals("16.00")&&value("distance").equals("4.00")&&value("minutes").equals("22.40"),"iFood SIMULADO rellena tres campos automáticamente");
   check(value("verdict").contains("CONVIENE"),"Oferta simulada verde automática");check(text("ERROR: la prueba pulsó aceptar")==null,"Lector no acepta pedidos");shot("auto_ifood_simulado");
   click("minimize");SystemClock.sleep(2400);check(find("panel")==null,"Oferta repetida no vuelve a abrir panel");
   fixture("br.com.ifood.driver.app","incomplete");click("bubble");awaitText("reading_status","Falta tiempo");
