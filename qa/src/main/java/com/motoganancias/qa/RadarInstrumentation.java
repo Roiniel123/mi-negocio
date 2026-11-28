@@ -68,7 +68,7 @@ public class RadarInstrumentation extends Instrumentation {
   throw new AssertionError("Sin zona exterior disponible");
  }
  boolean serviceRunning()throws Exception{return shell("dumpsys activity services "+APP).contains("ServiceRecord{");}
- void launch()throws Exception{shell("am start -W -n "+APP+"/.MainActivity");pause();}
+ void launch()throws Exception{shell("am start -W -f 0x14000000 -n "+APP+"/.MainActivity");pause();}
  void startBubble()throws Exception{launch();click("start");waitNode("bubble");}
  void settings()throws Exception{scrollTop();reveal("settings_toggle");click("settings_toggle");}
  void noOverlay()throws Exception{pause();check(find("panel")==null&&find("bubble")==null,"Sin ventanas flotantes tras cerrar");check(!serviceRunning(),"Servicio completamente detenido");}
