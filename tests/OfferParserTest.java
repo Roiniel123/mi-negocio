@@ -28,6 +28,9 @@ public class OfferParserTest {
   check(!parse("Aceitar","R$ 1.200,00","4 km","20 min").complete,"reject unsupported money format");
   check(OfferParser.parse(OfferParser.NINETY_NINE,Arrays.asList("Nova entrega","R$ 6,00","9 km","60 min")).complete,"99 package");
   check(!parse("Aceitar","R$ 16,00","4 km","5 min até a coleta").complete,"partial time");
+  check(!parse("Aceitar","R$ 16,00","4 km","20–30 min").complete,"time range is ambiguous");
+  check(!parse("Aceitar","R$ 16,00","4-6 km","20 min").complete,"distance range is ambiguous");
+  check(!parse("Aceitar","R$ 16,00","-4 km","20 min").complete,"negative distance");
   System.out.println("PASS: "+count+" parser assertions (synthetic layouts; not real app compatibility).");
  }
 }

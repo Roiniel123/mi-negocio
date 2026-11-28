@@ -24,7 +24,7 @@ public class OrderReaderService extends AccessibilityService {
     private final Runnable refresh=this::read;
     private void read(){
         OverlayService target=OverlayService.active;
-        if(target==null||!getSharedPreferences("radar_prefs",MODE_PRIVATE).getBoolean("autoRead",false)){last="";return;}
+        if(target==null||!getSharedPreferences("radar_prefs",MODE_PRIVATE).getBoolean("autoRead",false)){last="";previousTarget=null;return;}
         if(target!=previousTarget){last="";previousTarget=target;}
         try{
             // Windows are in layer order. Inspect text ONLY in the top application, never other apps.
@@ -39,12 +39,15 @@ public class OrderReaderService extends AccessibilityService {
     }
     private void collect(AccessibilityNodeInfo node,List<String> text,int[] count){
         if(node==null||++count[0]>600)return;
-        if(node.isVisibleToUser()&&!node.isPassword()){
+        if(node.isVisibleToUser()&&!node.isPassword()&&!node.isShowingHintText()){
             CharSequence s=node.getText(),d=node.getContentDescription();
             if(s!=null&&s.length()<1500)text.add(s.toString());
             if(d!=null&&d.length()<1500&&(s==null||!d.toString().equals(s.toString())))text.add(d.toString());
         }
-        for(int i=0;i<node.getChildCount()&&count[0]<600;i++)collect(node.getChild(i),text,count);
+        for(int i=0;i<node.getChildCount()&&count[0]<600;i++){
+            AccessibilityNodeInfo child=node.getChild(i);
+            if(child!=null){try{collect(child,text,count);}finally{child.recycle();}}
+        }
     }
     private void publish(OverlayService target,OfferParser.Offer offer,String reason){
         String key=offer==null?reason:offer.fingerprint();

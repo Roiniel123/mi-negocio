@@ -20,7 +20,7 @@ Actualizar desde el APK 5.0 de esta sesión conserva la firma y los ajustes. Per
 
 Java 17, Gradle Wrapper 8.9, Android SDK 35. `./gradlew :app:assembleRelease :qa:assembleDebug :fixture:assembleDebug :app:lintRelease`. Firma privada estable mediante RADAR_KEYSTORE y RADAR_STORE_PASSWORD, alias motoradar. Sin estas variables se genera un release sin firma. Las claves no están en GitHub.
 
-47 pruebas matemáticas y 23 del parser de texto. El flujo GitHub Actions verifica firma y coincidencia de código/recursos, instala el APK firmado exacto y ejecuta pruebas con interacción real en emuladores API 35 y 36. El artefacto APK-PROBADO solo se publica si ambas matrices pasan. Consulta el resultado de la última ejecución antes de considerar validada esta versión.
+47 pruebas matemáticas y 26 del parser de texto. El flujo GitHub Actions verifica firma y coincidencia de código/recursos, instala el APK firmado exacto y ejecuta pruebas con interacción real en emuladores API 35 y 36. El artefacto APK-PROBADO solo se publica si ambas matrices pasan. Consulta el resultado de la última ejecución antes de considerar validada esta versión.
 
 El módulo `fixture` contiene apps **solo de prueba** con los identificadores de los paquetes objetivo para ejercitar el lector de producción sin agregar rutas de prueba al APK. Se instalan únicamente en emuladores aislados; no son iFood ni 99 ni deben instalarse en un teléfono de reparto. La evidencia diferencia expresamente ofertas simuladas de compatibilidad real. El APK distribuido contiene solo `app`.
 

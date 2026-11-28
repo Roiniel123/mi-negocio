@@ -38,6 +38,9 @@ public final class OfferParser {
         String all=String.join("\n",lines);
         if(!Pattern.compile("\\b(aceitar|aceite|aceptar|nova rota|novo pedido|nova entrega|nova oferta|solicitacao de entrega)\\b").matcher(all).find())
             return new Offer(source,Double.NaN,Double.NaN,Double.NaN,"Sin oferta visible");
+        if(Pattern.compile("[0-9]\\s*[-–—]\\s*[0-9]").matcher(all).find()
+                || Pattern.compile("(?:^|\\s)[-−]\\s*[0-9]+(?:[.,][0-9]+)?\\s*(?:km|m|min|h)\\b").matcher(all).find())
+            return new Offer(source,Double.NaN,Double.NaN,Double.NaN,"Rango o valor ambiguo: revisa manualmente");
         Set<Double> money=new LinkedHashSet<>(),distance=new LinkedHashSet<>(),time=new LinkedHashSet<>();
         Set<Double> totalDistance=new LinkedHashSet<>(),totalTime=new LinkedHashSet<>();
         boolean partialDistance=false, partialTime=false;
