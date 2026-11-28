@@ -17,3 +17,5 @@ dependencyResolutionManagement {
 rootProject.name = 'MotoRadarFlotante'
 include ':app'
 include ':qa'
+
+include ':fixture'

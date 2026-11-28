@@ -9,4 +9,7 @@
 <item type="id" name="target_hour"/><item type="id" name="target_km"/><item type="id" name="review_percent"/>
 <item type="id" name="settings_error"/><item type="id" name="content_scroll"/><item type="id" name="start"/>
 <item type="id" name="stop"/><item type="id" name="permission"/><item type="id" name="permission_status"/>
+<item type="id" name="reading_status"/><item type="id" name="auto_read"/><item type="id" name="reader_permission"/><item type="id" name="reader_status"/>
+<item type="id" name="main_scroll"/>
+<item type="id" name="return_speed"/>
 </resources>

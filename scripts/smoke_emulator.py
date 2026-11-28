@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Run native Instrumentation on the exact signed APK; preserve actual evidence."""
 import argparse,hashlib,json,pathlib,subprocess,sys,threading
-p=argparse.ArgumentParser();p.add_argument('--apk',required=True);p.add_argument('--qa',required=True);p.add_argument('--out',default='evidence/ui');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--apk',required=True);p.add_argument('--qa',required=True);p.add_argument('--ifood',required=True);p.add_argument('--ninety',required=True);p.add_argument('--out',default='evidence/ui');a=p.parse_args()
 out=pathlib.Path(a.out);out.mkdir(parents=True,exist_ok=True)
 def adb(*args,check=True):return subprocess.run(['adb',*args],text=True,capture_output=True,check=check,timeout=600)
 apk=pathlib.Path(a.apk);sha=hashlib.sha256(apk.read_bytes()).hexdigest()
-for f in (str(apk),a.qa):print(adb('install','-r',f).stdout,flush=True)
+for f in (str(apk),a.qa,a.ifood,a.ninety):print(adb('install','-r',f).stdout,flush=True)
 adb('shell','rm','-rf','/sdcard/Android/data/com.motoganancias.qa/files/evidence')
 command=['adb','shell','am','instrument','-w','-e','apk_sha256',sha,'com.motoganancias.qa/.RadarInstrumentation']
 proc=subprocess.Popen(command,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,bufsize=1)

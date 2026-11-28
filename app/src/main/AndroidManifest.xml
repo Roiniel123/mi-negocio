@@ -13,10 +13,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".OrderReaderService" android:exported="true"
+            android:label="Moto Radar · Lectura de pedidos"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/order_reader" />
+        </service>
         <service android:name=".OverlayService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Manual floating delivery-order profitability calculator" />
+                android:value="User-enabled floating delivery profitability calculator with optional local read-only offer detection" />
         </service>
     </application>
 </manifest>

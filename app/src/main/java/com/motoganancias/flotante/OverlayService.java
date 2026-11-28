@@ -44,7 +44,11 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private WindowManager.LayoutParams params;
     private View overlay;
+    static OverlayService active;
     private boolean expanded;
+    private boolean filling, automaticSnapshot;
+    private String readingStatus="Lectura automática desactivada";
+    private TextView readingLabel;
     private TextView settingsError;
     private SharedPreferences prefs;
     private EditText pago, kmPedido, kmRegreso, minutos;
@@ -58,6 +62,8 @@ public class OverlayService extends Service {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         prefs = getSharedPreferences("radar_prefs", MODE_PRIVATE);
+        active=this;
+        if(prefs.getBoolean("autoRead",false))prefs.edit().putString("lastPay","").putString("lastKm","").putString("lastMins","").apply();
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Moto Radar flotante", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Control de la calculadora flotante");
@@ -98,7 +104,7 @@ public class OverlayService extends Service {
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
-    @Override public void onDestroy() { rememberPosition(); removeOverlay(); stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy(); }
+    @Override public void onDestroy() { active=null; rememberPosition(); removeOverlay(); stopForeground(STOP_FOREGROUND_REMOVE); super.onDestroy(); }
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
         if (overlay != null) { resizeToScreen(); updateWindow(); }
@@ -256,24 +262,31 @@ public class OverlayService extends Service {
         }
     }
 
-    private void changePanelSize(int delta) {
-        int currentW=prefs.getInt("panelWidth",310), currentH=prefs.getInt("panelHeight",450);
-        int w=clamp(currentW+delta,280,360), h=clamp(currentH+delta*2,340,580);
-        prefs.edit().putInt("panelWidth",w).putInt("panelHeight",h).apply();
-        if (params!=null && overlay!=null) {
-            params.width=Math.min(dp(w), screenWidth()-dp(8));
-            params.height=Math.min(dp(h), screenHeight()-dp(60));
-            params.x=clamp(params.x,0,screenWidth()-params.width);
-            params.y=clamp(params.y,0,screenHeight()-params.height);
-            try { wm.updateViewLayout(overlay,params); }
-            catch(RuntimeException e) { Log.w(TAG,"No se pudo cambiar el tamaño",e); }
+    void onReading(OfferParser.Offer offer,String reason) {
+        if(!prefs.getBoolean("autoRead",false))return;
+        boolean complete=offer!=null&&offer.complete;
+        double back;try{back=Double.parseDouble(prefs.getString("lastReturn","0").replace(',','.'));}catch(RuntimeException e){back=Double.NaN;}
+        double speed=prefs.getFloat("returnSpeed",25f);
+        double totalMinutes=complete?offer.minutes+back*60/speed:0;
+        readingStatus=complete?"AUTO · "+offer.source+" · regreso estimado a "+num(speed)+" km/h":("AUTO · "+reason+" · revisa manualmente");
+        automaticSnapshot=complete;
+        // Clear the previous offer atomically, including when switching apps or losing screen access.
+        prefs.edit().putString("lastPay",complete?num(offer.pay):"")
+            .putString("lastKm",complete?num(offer.km):"")
+            .putString("lastMins",complete?num(totalMinutes):"").apply();
+        if(complete&&!expanded)show(true);
+        if(expanded&&pago!=null){
+            filling=true;
+            pago.setText(complete?num(offer.pay):"");kmPedido.setText(complete?num(offer.km):"");
+            minutos.setText(complete?num(totalMinutes):"");filling=false;
+            if(readingLabel!=null)readingLabel.setText(readingStatus);
+            calculate();
+        }
+        if(!expanded&&overlay instanceof TextView){
+            overlay.setBackground(rounded(Color.rgb(70,85,100),99));
         }
     }
-    private void changeBubbleSize(int delta) {
-        int size=clamp(prefs.getInt("bubbleSize",56)+delta,40,88);
-        prefs.edit().putInt("bubbleSize",size).apply();
-        // El nuevo tamaño se aplicará al minimizar el panel.
-    }
+    private String num(double n){return String.format(Locale.US,"%.2f",n);}
 
     private View makeCard() {
         LinearLayout outer=new LinearLayout(this);outer.setId(R.id.panel);outer.setOrientation(LinearLayout.VERTICAL);
@@ -290,31 +303,17 @@ public class OverlayService extends Service {
         drag.setGravity(Gravity.CENTER_VERTICAL);
         drag.setOnTouchListener((v,e)->dragOrToggle(e,false));
         bar.addView(drag,new LinearLayout.LayoutParams(0,dp(48),1));
-        TextView minus=action("−",()->changePanelSize(-14));
-        TextView plus=action("+",()->changePanelSize(14));
         TextView minimize=action("_",()->show(false));
         TextView close=action("×",()->stopSelf());
-        minus.setId(R.id.panel_less);plus.setId(R.id.panel_more);minimize.setId(R.id.minimize);close.setId(R.id.close);
-        minus.setContentDescription("Reducir calculadora");plus.setContentDescription("Aumentar calculadora");minimize.setContentDescription("Minimizar a burbuja");close.setContentDescription("Cerrar Moto Radar");
-        for(TextView button:new TextView[]{minus,plus,minimize,close}){
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(40),dp(48));
+        minimize.setId(R.id.minimize);close.setId(R.id.close);
+        minimize.setContentDescription("Minimizar a burbuja");close.setContentDescription("Cerrar Moto Radar");
+        for(TextView button:new TextView[]{minimize,close}){
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(44),dp(48));
             p.leftMargin=dp(3);bar.addView(button,p);
         }
         add(outer,bar,0);
-        TextView hint=label("Arrastra ≡ · −/+ cambia panel · _ minimiza · × cierra",10,MUTED,false);
-        add(card,hint,4);
-        LinearLayout bubbleTools=new LinearLayout(this);
-        bubbleTools.setOrientation(LinearLayout.HORIZONTAL);bubbleTools.setGravity(Gravity.CENTER_VERTICAL);
-        TextView bubbleHint=label("Burbuja:",11,MUTED,true);
-        bubbleTools.addView(bubbleHint,new LinearLayout.LayoutParams(0,dp(34),1));
-        TextView bubbleLess=action("B−",()->changeBubbleSize(-8));
-        TextView bubbleMore=action("B+",()->changeBubbleSize(8));
-        bubbleLess.setId(R.id.bubble_less);bubbleMore.setId(R.id.bubble_more);
-        for(TextView button:new TextView[]{bubbleLess,bubbleMore}){
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(55),dp(32));
-            p.leftMargin=dp(6);bubbleTools.addView(button,p);
-        }
-        add(card,bubbleTools,5);
+        readingLabel=label(prefs.getBoolean("autoRead",false)?readingStatus:"MANUAL · activa lectura en Moto Radar",11,MUTED,false);
+        readingLabel.setId(R.id.reading_status);add(card,readingLabel,3);
         LinearLayout a=new LinearLayout(this);a.setOrientation(LinearLayout.HORIZONTAL);
         pago=field("PAGO (R$)","12",a,true,"lastPay");
         kmPedido=field("KM DEL PEDIDO","4",a,false,"lastKm");add(card,a,7);
@@ -330,6 +329,9 @@ public class OverlayService extends Service {
         TextWatcher watcher=new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int c,int after){}
             public void onTextChanged(CharSequence s,int st,int before,int count){
+                if(filling)return;
+                automaticSnapshot=false;
+                if(readingLabel!=null)readingLabel.setText("MANUAL · datos editados por ti");
                 prefs.edit().putString("lastPay",pago.getText().toString())
                     .putString("lastKm",kmPedido.getText().toString())
                     .putString("lastReturn",kmRegreso.getText().toString())
@@ -401,7 +403,7 @@ public class OverlayService extends Service {
         verdict.setText(result.status==RadarCalculator.Status.GOOD?"🟢 CONVIENE":
                 result.status==RadarCalculator.Status.CHECK?"🟡 REVISAR":"🔴 NO CONVIENE");
         verdict.setBackground(rounded(color,10));
-        metrics.setText(String.format(Locale.forLanguageTag("pt-BR"),
+        metrics.setText((automaticSnapshot?"Tiempo de oferta + regreso estimado\n":"")+String.format(Locale.forLanguageTag("pt-BR"),
                 "R$ %.2f tras gastos · R$ %.2f/h\nR$ %.2f/km · %.1f km total\nGasolina R$ %.2f · Mant. R$ %.2f",
                 result.margin,result.perHour,result.perKm,result.totalKm,result.fuelCost,result.maintenanceCost));
     }
@@ -416,15 +418,19 @@ public class OverlayService extends Service {
         LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.HORIZONTAL);
         EditText perKm=setting("META R$/KM",prefs.getFloat("targetKm",1.30f),c,true);
         EditText review=setting("REVISAR DESDE %",prefs.getFloat("reviewPercent",80f),c,false);add(settingsView,c,5);
+        LinearLayout d=new LinearLayout(this);d.setOrientation(LinearLayout.HORIZONTAL);
+        EditText speed=setting("REGRESO KM/H",prefs.getFloat("returnSpeed",25f),d,true);speed.setId(R.id.return_speed);add(settingsView,d,5);
+        TextView autoHint=label("AUTO: suma al tiempo leído los km de regreso a esta velocidad estimada. Añade manualmente esperas no incluidas en la oferta. Los km de regreso son tu estimación guardada.",10,MUTED,false);add(settingsView,autoHint,5);
         settingsError=label("",12,Color.rgb(255,180,180),true);settingsError.setId(R.id.settings_error);add(settingsView,settingsError,4);
         TextView save=action("GUARDAR",()->{
             double a1=parse(fuel,-1),b1=parse(cons,-1),c1=parse(wear,-1),d1=parse(hour,-1),e1=parse(perKm,-1),f1=parse(review,-1);
-            if(!(a1>0&&b1>0&&c1>=0&&d1>0&&e1>0&&f1>0&&f1<=100&&Double.isFinite(f1)&&a1<=Float.MAX_VALUE&&b1<=Float.MAX_VALUE&&c1<=Float.MAX_VALUE&&d1<=Float.MAX_VALUE&&e1<=Float.MAX_VALUE&&Double.isFinite(a1)&&Double.isFinite(b1)&&Double.isFinite(c1)&&Double.isFinite(d1)&&Double.isFinite(e1))){
+            double g1=parse(speed,-1);
+            if(!(g1>0&&g1<=200&&Double.isFinite(g1)&&a1>0&&b1>0&&c1>=0&&d1>0&&e1>0&&f1>0&&f1<=100&&Double.isFinite(f1)&&a1<=Float.MAX_VALUE&&b1<=Float.MAX_VALUE&&c1<=Float.MAX_VALUE&&d1<=Float.MAX_VALUE&&e1<=Float.MAX_VALUE&&Double.isFinite(a1)&&Double.isFinite(b1)&&Double.isFinite(c1)&&Double.isFinite(d1)&&Double.isFinite(e1))){
                 saveSettingsError(settingsView); return;
             }
             prefs.edit().putFloat("fuelPrice",(float)a1).putFloat("consumption",(float)b1)
                 .putFloat("wearKm",(float)c1).putFloat("targetHour",(float)d1)
-                .putFloat("targetKm",(float)e1).putFloat("reviewPercent",(float)f1).apply();
+                .putFloat("targetKm",(float)e1).putFloat("reviewPercent",(float)f1).putFloat("returnSpeed",(float)g1).apply();
             settingsError.setText("");releaseInput();settingsView.setVisibility(View.GONE);calculate();
         });save.setId(R.id.settings_save);add(settingsView,save,6);
     }

@@ -1,54 +1,27 @@
-# Moto Radar 5.0 — probado en emuladores Android 15 y 16
+# Moto Radar 6.0 — lectura opcional de ofertas
 
-Calculadora Android nativa con burbuja R$, panel compacto, movimiento, tamaño, minimizar y cierre.
+Calculadora Android con burbuja R$, ventana compacta móvil, minimizar y cerrar. Se eliminaron los botones de tamaño +/− y B+/B−.
 
-**Pruebas aprobadas el 28 de noviembre de 2026: 47 comprobaciones matemáticas y 54 comprobaciones de interfaz en cada emulador (Android 15 y Android 16).**
+## Lectura automática
 
-[Ejecución completa con registros y capturas](https://github.com/Roiniel123/mi-negocio/actions/runs/46162507371). Se verificaron apertura, permiso, servicio, burbuja, movimiento, teclado y escritura real, semáforo, ajustes, tamaños, minimizar, paso de toques a la otra app, rotación, persistencia, letra grande y cierre por botón y notificación.
+Activa el interruptor en la pantalla principal, lee la explicación y habilita **Moto Radar · Lectura de pedidos** en Accesibilidad de Android. La lectura solo se realiza mientras la burbuja está activa. Solo inspecciona texto visible en iFood para Entregadores (`br.com.ifood.driver.app`) y 99 Motorista e Entregador (`com.app99.driver`). No necesita Internet, no guarda direcciones ni imágenes y no realiza clics, gestos ni aceptación de pedidos.
 
-APK firmado: `dist/MotoRadar-5.0.apk`. SHA-256 del archivo probado:
+Cuando reconoce inequívocamente una oferta, rellena pago, distancia total y tiempo, abre el panel y calcula el semáforo. No reabre el panel repetidamente para una misma oferta. Una pantalla incompleta, ambigua o de otra app borra el resultado anterior. Puedes editar los datos o apagar la lectura y usar la calculadora manual.
 
-`6a6b6d169bde4af1a932ae9fac37b2e668c6378e22908d31c12207b80e8682af`
+Los km de regreso son una estimación manual guardada; no pueden deducirse de la oferta. Al leer una nueva oferta, se suma al tiempo leído el regreso estimado a la velocidad configurable en Costes y objetivos (25 km/h inicial). Añade manualmente cualquier espera que no incluya el tiempo mostrado por la plataforma. La estimación descuenta gasolina y mantenimiento, no impuestos, financiación o seguro.
 
-## Cambios
-
-- Barra fija: mover, reducir, ampliar, minimizar y cerrar accesibles fuera del contenido desplazable.
-- Burbuja ajustable entre 40 y 88 dp; panel ajustable y limitado a la pantalla; posiciones independientes y rotación.
-- Permiso de superposición, servicio en primer plano especial, cierre por panel, pantalla principal y notificación.
-- Entrada numérica con coma o punto, teclado Android y liberación de foco al tocar otra app.
-- Ajustes persistentes, costes de gasolina y mantenimiento, metas por hora/km y porcentaje amarillo configurable.
-- Validación de entradas, desbordamientos y estados verde/amarillo/rojo.
-
-## Cálculos
-
-Distancia = recogida + entrega + regreso sin cobrar. Minutos = todos los trayectos y espera.
-
-Gasolina = distancia / consumo × precio. Mantenimiento = distancia × coste/km.
-Ganancia = pago − gasolina − mantenimiento. R$/hora = ganancia × 60 / minutos.
-R$/km = ganancia / distancia. Verde exige ambas metas; amarillo exige ganancia positiva y ambas métricas al porcentaje configurado (80% inicial); rojo en los demás casos.
-
-No descuenta impuestos, seguro, financiación ni otros gastos fijos. Los valores iniciales son estimaciones editables, no datos en vivo.
-
-## Compilación y pruebas
-
-JDK 17, Gradle Wrapper 8.9, AGP 8.7.3, Android SDK 35; mínimo Android 8.0.
-
-```sh
-./gradlew :app:assembleRelease :qa:assembleDebug :app:lintRelease
-mkdir -p /tmp/math
-javac -d /tmp/math app/src/main/java/com/motoganancias/flotante/RadarCalculator.java tests/RadarCalculatorTest.java
-java -cp /tmp/math RadarCalculatorTest evidence/math
-python3 scripts/smoke_emulator.py --apk dist/MotoRadar-5.0.apk --qa qa/build/outputs/apk/debug/qa-debug.apk
-```
-
-El módulo `qa` instala una app independiente bajo la ventana y usa Instrumentation/UiAutomation para interacciones reales, medidas de posición/tamaño, teclado, cálculos, persistencia, rotación, permiso y cierre. No se integra en Moto Radar. Cada ejecución produce JSON, capturas y logcat, vinculados al SHA-256 del APK probado. El flujo GitHub Actions compila una sola vez y prueba esos mismos bytes en API 35 y 36; solo publica `MotoRadar-APK-PROBADO` si ambas pasan.
-
-El APK de dist usa una clave privada de publicación. La compilación local firmada se compara con una reconstrucción release en CI; se comprueban todos los recursos y código, excluyendo metadatos de firma y procedencia. Las claves privadas no se incluyen en GitHub. Para recompilar con la misma firma se necesitan RADAR_KEYSTORE y RADAR_STORE_PASSWORD (alias motoradar). Sin esas variables el release queda sin firmar.
-
-No se ha probado directamente con iFood/99Food ni en un Galaxy A55 físico. Las pantallas de seguridad de otras apps pueden ocultar superposiciones; no se intenta eludir esa restricción. La app no lee ofertas, no acepta pedidos, no usa accesibilidad, Internet ni ubicación. Úsala estacionado.
+**Límite de compatibilidad:** no se dispone aquí de pantallas reales de ofertas ni de cuentas de reparto. El lector acepta formatos conservadores de texto y rechaza distancias parciales o varios pagos sin poder distinguirlos. No incluye OCR ni puede leer texto que la app no exponga a Accesibilidad. Hace falta comprobar y, si corresponde, adaptar los formatos reales del teléfono. Una captura de oferta de cada app permite orientar esa adaptación; un emulador con pantallas simuladas no acredita compatibilidad con las apps reales.
 
 ## Instalación
 
-Instalar APK, abrir Moto Radar, permitir Mostrar encima de otras apps, volver y activar burbuja. Permitir notificaciones para conservar el cierre desde la notificación. Abrir app de entregas y tocar R$. Si una versión antigua tiene otra firma, se necesita desinstalarla primero y se pierden sus ajustes.
+Actualizar desde el APK 5.0 de esta sesión conserva la firma y los ajustes. Permitir Mostrar sobre otras aplicaciones, activar la burbuja y, si quieres automatización, habilitar la lectura en Accesibilidad. Algunos instaladores exigen Información de la app → menú → Permitir ajustes restringidos antes de habilitar Accesibilidad. Moto Radar no puede concederse ese permiso. Desactiva la lectura con el interruptor; × y la acción Cerrar burbuja de la notificación detienen el servicio flotante y la lectura.
 
-El ZIP original recibido se conserva como entrada histórica. El código actual está descomprimido en la raíz de la rama main. MotoRadar-5.0-proyecto.zip es el paquete usado para importarlo; para obtener también los cambios posteriores de pruebas y documentación, clona la rama main.
+## Pruebas y compilación
+
+Java 17, Gradle Wrapper 8.9, Android SDK 35. `./gradlew :app:assembleRelease :qa:assembleDebug :fixture:assembleDebug :app:lintRelease`. Firma privada estable mediante RADAR_KEYSTORE y RADAR_STORE_PASSWORD, alias motoradar. Sin estas variables se genera un release sin firma. Las claves no están en GitHub.
+
+47 pruebas matemáticas y 23 del parser de texto. El flujo GitHub Actions verifica firma y coincidencia de código/recursos, instala el APK firmado exacto y ejecuta pruebas con interacción real en emuladores API 35 y 36. El artefacto APK-PROBADO solo se publica si ambas matrices pasan. Consulta el resultado de la última ejecución antes de considerar validada esta versión.
+
+El módulo `fixture` contiene apps **solo de prueba** con los identificadores de los paquetes objetivo para ejercitar el lector de producción sin agregar rutas de prueba al APK. Se instalan únicamente en emuladores aislados; no son iFood ni 99 ni deben instalarse en un teléfono de reparto. La evidencia diferencia expresamente ofertas simuladas de compatibilidad real. El APK distribuido contiene solo `app`.
+
+El código vigente está en la raíz de `main`; los ZIP de proyecto son instantáneas de importación. Se conserva el ZIP original. La versión 5.0 anterior aprobó el flujo https://github.com/Roiniel123/mi-negocio/actions/runs/46162507371; esas pruebas no se presentan como validación de 6.0.

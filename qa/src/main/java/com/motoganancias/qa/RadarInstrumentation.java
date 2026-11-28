@@ -17,7 +17,7 @@ public class RadarInstrumentation extends Instrumentation {
  @Override public void onStart(){
   boolean passed=false;String error="";
   try{
-   ui=getUiAutomation();AccessibilityServiceInfo i=ui.getServiceInfo();i.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;ui.setServiceInfo(i);
+   ui=getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);AccessibilityServiceInfo i=ui.getServiceInfo();i.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;ui.setServiceInfo(i);
    out=new File(getTargetContext().getExternalFilesDir(null),"evidence");out.mkdirs();runChecks();passed=true;
   }catch(Throwable e){error=android.util.Log.getStackTraceString(e);android.util.Log.e("RadarQA",error);try{shot("failure");}catch(Throwable ignored){}}
   try{
@@ -53,7 +53,7 @@ public class RadarInstrumentation extends Instrumentation {
  }
  Rect rect(String id)throws Exception{return bounds(waitNode(id));}
  void tap(int x,int y){long t=SystemClock.uptimeMillis();MotionEvent d=MotionEvent.obtain(t,t,0,x,y,0),u=MotionEvent.obtain(t,t+80,1,x,y,0);ui.injectInputEvent(d,true);ui.injectInputEvent(u,true);d.recycle();u.recycle();pause();}
- void click(String id)throws Exception{Rect r=rect(id);tap(r.centerX(),r.centerY());}
+ void click(String id)throws Exception{reveal(id);Rect r=rect(id);tap(r.centerX(),r.centerY());}
  void swipe(int x,int y,int dx,int dy){
   long t=SystemClock.uptimeMillis();MotionEvent e=MotionEvent.obtain(t,t,0,x,y,0);ui.injectInputEvent(e,true);e.recycle();
   for(int i=1;i<=15;i++){SystemClock.sleep(20);e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),2,x+dx*i/15f,y+dy*i/15f,0);ui.injectInputEvent(e,true);e.recycle();}
@@ -63,7 +63,7 @@ public class RadarInstrumentation extends Instrumentation {
  boolean keyboard(){if(Build.VERSION.SDK_INT>=33)ui.clearCache();for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;return false;}
  void scrollTop(){for(int i=0;i<12;i++){AccessibilityNodeInfo n=find("content_scroll");if(n==null||!n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();}}
  void reveal(String id)throws Exception{
-  for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
+  for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null)s=find("main_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
  }
  String value(String id)throws Exception{reveal(id);return String.valueOf(waitNode(id).getText());}
  void set(String id,String value)throws Exception{reveal(id);click(id);Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value);if(!waitNode(id).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))throw new AssertionError("No se puede editar "+id);pause();if(!value.equals(value(id)))throw new AssertionError("Texto incorrecto "+id);key(KeyEvent.KEYCODE_ENTER);}
@@ -102,7 +102,8 @@ public class RadarInstrumentation extends Instrumentation {
   shell("am start -W -n "+QA+"/.UnderlayActivity");pause();outsideTap("bubble",1);
   Rect b=rect("bubble");swipe(b.centerX(),b.centerY(),140,100);Rect moved=rect("bubble");check(Math.abs(moved.left-b.left)>50&&Math.abs(moved.top-b.top)>50,"Burbuja se mueve en ambos ejes");check(find("panel")==null,"Arrastrar no abre panel");
   click("bubble");Rect p=rect("panel");Bitmap screen=ui.takeScreenshot();check(p.width()<screen.getWidth()*.95&&p.height()<screen.getHeight()*.9,"Panel compacto");screen.recycle();
-  for(String id:new String[]{"panel_less","panel_more","minimize","close"})check(waitNode(id).isVisibleToUser(),"Control visible: "+id);
+  check(find("panel_less")==null&&find("panel_more")==null&&find("bubble_less")==null&&find("bubble_more")==null,"Sin botones de tamaño +/−");
+  for(String id:new String[]{"minimize","close"})check(waitNode(id).isVisibleToUser(),"Control visible: "+id);
   click("pay");long end=SystemClock.uptimeMillis()+6000;while(!keyboard()&&SystemClock.uptimeMillis()<end)pause();check(keyboard(),"Aparece teclado Android");
   for(KeyEvent k:KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents("16".toCharArray()))ui.injectInputEvent(k,true);pause();check(value("pay").equals("16"),"Entrada real de teclado en panel");shot("teclado");key(KeyEvent.KEYCODE_ENTER);check(!keyboard(),"Hecho oculta teclado");
   settings();set("fuel_price","6.3");set("consumption","40");set("maintenance","0.15");set("target_hour","25");set("target_km","1.3");set("review_percent","80");reveal("settings_save");click("settings_save");
@@ -113,11 +114,9 @@ public class RadarInstrumentation extends Instrumentation {
   order("16,5","4","1","20");check(value("metrics").contains("14,96"),"Coma decimal");set("return_distance","-");scrollTop();check(value("verdict").contains("VÁLIDOS"),"Rechaza regreso malformado");
   order("16","4","1","20");settings();set("consumption","0");reveal("settings_save");click("settings_save");check(value("settings_error").contains("inválidos"),"Rechaza consumo cero");shot("validacion");
   check(waitNode("close").isVisibleToUser()&&waitNode("minimize").isVisibleToUser(),"Controles fijos al desplazar ajustes");
-  Rect before=rect("panel");click("panel_more");Rect bigger=rect("panel");check(bigger.width()>before.width()&&bigger.height()>before.height(),"Aumenta ancho y alto");click("panel_less");Rect small=rect("panel");check(small.width()<bigger.width()&&small.height()<bigger.height(),"Reduce ancho y alto");
   click("minimize");check(find("panel")==null,"Minimizar retira panel");click("bubble");settings();check(value("consumption").equals("40.00"),"Valor inválido no persiste");
   set("review_percent","90");reveal("settings_save");click("settings_save");order("10.5","5","0","25");check(value("verdict").contains("NO CONVIENE"),"Umbral configurable cambia decisión");
-  settings();set("review_percent","80");reveal("settings_save");click("settings_save");scrollTop();reveal("bubble_more");click("bubble_more");click("minimize");check(rect("bubble").width()>original.width(),"B+ aumenta burbuja");
-  click("bubble");reveal("bubble_less");click("bubble_less");click("minimize");check(rect("bubble").width()==original.width(),"B− reduce burbuja");
+  settings();set("review_percent","80");reveal("settings_save");click("settings_save");click("minimize");
   click("bubble");Rect handle=rect("drag_handle"),old=rect("panel");swipe(handle.centerX(),handle.centerY(),30,100);check(rect("panel").top>old.top+40,"Panel se mueve por barra");shot("movido");
   outsideTap("panel",2);scrollTop();click("pay");pause();outsideTap("panel",3);check(!keyboard(),"Tocar fuera libera teclado");
   for(int i=0;i<5;i++){click("minimize");waitNode("bubble");click("bubble");waitNode("close");}check(true,"Cinco ciclos sin perder controles");
@@ -142,6 +141,32 @@ public class RadarInstrumentation extends Instrumentation {
   check(stopAction!=null,"Notificación ofrece acción de cierre");
   Rect stopBounds=bounds(stopAction);tap(stopBounds.centerX(),stopBounds.centerY());shell("cmd statusbar collapse");pause();noOverlay();
   shot("cierre_notificacion");
+  automaticChecks();
   check(!shell("logcat -d -s AndroidRuntime:E").contains("FATAL EXCEPTION"),"Sin excepciones fatales");
  }
+ void fixture(String pkg,String scenario)throws Exception{
+  shell("am start -W -f 0x14000000 -n "+pkg+"/com.motoganancias.fixture.OfferActivity --es scenario "+scenario);SystemClock.sleep(2200);
+ }
+ void awaitText(String id,String needle)throws Exception{
+  long until=SystemClock.uptimeMillis()+12000;do{AccessibilityNodeInfo n=find(id);if(n!=null&&String.valueOf(n.getText()).contains(needle))return;SystemClock.sleep(200);}while(SystemClock.uptimeMillis()<until);
+  throw new AssertionError("No llegó "+needle+" a "+id);
+ }
+ void automaticChecks()throws Exception{
+  launch();click("auto_read");check(text("Leer ofertas de iFood y 99")!=null,"Consentimiento antes de leer");
+  AccessibilityNodeInfo consent=text("ACTIVAR LECTURA");check(consent!=null,"Activación explícita disponible");consent.performAction(AccessibilityNodeInfo.ACTION_CLICK);SystemClock.sleep(1500);
+  shell("settings put secure enabled_accessibility_services "+APP+"/.OrderReaderService");shell("settings put secure accessibility_enabled 1");SystemClock.sleep(1500);
+  startBubble();fixture("br.com.ifood.driver.app","good");waitNode("panel");awaitText("reading_status","AUTO · iFood");
+  check(value("pay").equals("16.00")&&value("distance").equals("4.00")&&value("minutes").equals("20.00"),"iFood SIMULADO rellena tres campos automáticamente");
+  check(value("verdict").contains("CONVIENE"),"Oferta simulada verde automática");check(text("ERROR: la prueba pulsó aceptar")==null,"Lector no acepta pedidos");shot("auto_ifood_simulado");
+  click("minimize");SystemClock.sleep(2400);check(find("panel")==null,"Oferta repetida no vuelve a abrir panel");
+  fixture("br.com.ifood.driver.app","incomplete");click("bubble");awaitText("reading_status","Falta tiempo");
+  check(value("pay").isEmpty()&&value("minutes").isEmpty()&&value("verdict").contains("VÁLIDOS"),"Oferta incompleta borra datos anteriores y no recomienda");shot("auto_incompleto");
+  fixture("br.com.ifood.driver.app","ambiguous");awaitText("reading_status","ambiguo");check(value("pay").isEmpty(),"Dos pagos ambiguos no producen recomendación");
+  fixture("com.app99.driver","bad");awaitText("reading_status","AUTO · 99");check(value("pay").equals("6.00")&&value("verdict").contains("NO CONVIENE"),"99 SIMULADO rellena y calcula rojo");shot("auto_99_simulado");
+  shell("am start -W -n "+QA+"/.UnderlayActivity");SystemClock.sleep(2200);awaitText("reading_status","Esperando");check(value("pay").isEmpty(),"Otra app no se lee y elimina oferta anterior");
+  fixture("com.app99.driver","good");awaitText("reading_status","AUTO · 99");set("pay","18");SystemClock.sleep(2000);check(value("pay").equals("18"),"Lecturas repetidas respetan corrección manual");
+  click("close");noOverlay();fixture("com.app99.driver","bad");check(find("panel")==null&&find("bubble")==null,"Nuevas ofertas no reactivan la app cerrada");
+  launch();click("auto_read");startBubble();fixture("com.app99.driver","good");SystemClock.sleep(1800);check(find("panel")==null,"Lectura desactivada no abre pedidos");click("bubble");check(value("reading_status").contains("MANUAL"),"Modo manual disponible");click("close");noOverlay();
+ }
+
 }

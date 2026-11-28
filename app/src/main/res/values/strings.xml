@@ -1,0 +1,3 @@
+<resources>
+    <string name="reader_description">Lee localmente el texto visible de ofertas de iFood y 99 para rellenar pago, distancia y tiempo en Moto Radar. Solo mientras la burbuja esté activa y hayas activado Lectura automática. No acepta pedidos, no pulsa botones, no guarda direcciones ni envía datos. Si faltan datos, pide revisión manual.</string>
+</resources>
