@@ -34,16 +34,23 @@ public class RadarInstrumentation extends Instrumentation {
   }
  }
  void pause(){SystemClock.sleep(450);}
- void check(boolean ok,String name)throws Exception{JSONObject o=new JSONObject();o.put("name",name);o.put("passed",ok);checks.put(o);android.util.Log.i("RadarQA",(ok?"PASS ":"FAIL ")+name);if(!ok)throw new AssertionError(name);}
+ void check(boolean ok,String name)throws Exception{JSONObject o=new JSONObject();o.put("name",name);o.put("passed",ok);checks.put(o);Bundle progress=new Bundle();progress.putString("stream",(ok?"PASS ":"FAIL ")+name+"\n");sendStatus(1,progress);android.util.Log.i("RadarQA",(ok?"PASS ":"FAIL ")+name);if(!ok)throw new AssertionError(name);}
  AccessibilityNodeInfo walk(AccessibilityNodeInfo n,String id,String text){
   if(n==null)return null;
   if(id!=null&&id.equals(n.getViewIdResourceName())||text!=null&&(text.equals(String.valueOf(n.getText()))||text.equals(String.valueOf(n.getContentDescription()))))return n;
   for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo c=walk(n.getChild(i),id,text);if(c!=null)return c;}return null;
  }
- AccessibilityNodeInfo find(String id){for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),APP+":id/"+id,null);if(n!=null)return n;}return null;}
- AccessibilityNodeInfo text(String text){for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),null,text);if(n!=null)return n;}return null;}
+ AccessibilityNodeInfo find(String id){if(Build.VERSION.SDK_INT>=33)ui.clearCache();for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),APP+":id/"+id,null);if(n!=null)return n;}return null;}
+ AccessibilityNodeInfo text(String text){if(Build.VERSION.SDK_INT>=33)ui.clearCache();for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),null,text);if(n!=null)return n;}return null;}
  AccessibilityNodeInfo waitNode(String id)throws Exception{long end=SystemClock.uptimeMillis()+10000;do{AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser())return n;SystemClock.sleep(200);}while(SystemClock.uptimeMillis()<end);throw new AssertionError("Control no visible: "+id);}
- Rect bounds(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
+ Rect bounds(AccessibilityNodeInfo n){
+  Rect r=new Rect();n.getBoundsInScreen(r);
+  for(AccessibilityNodeInfo parent=n.getParent();parent!=null;parent=parent.getParent()){
+   Rect clip=new Rect();parent.getBoundsInScreen(clip);
+   if(!clip.isEmpty()&&!r.intersect(clip)){r.setEmpty();break;}
+  }
+  return r;
+ }
  Rect rect(String id)throws Exception{return bounds(waitNode(id));}
  void tap(int x,int y){long t=SystemClock.uptimeMillis();MotionEvent d=MotionEvent.obtain(t,t,0,x,y,0),u=MotionEvent.obtain(t,t+80,1,x,y,0);ui.injectInputEvent(d,true);ui.injectInputEvent(u,true);d.recycle();u.recycle();pause();}
  void click(String id)throws Exception{Rect r=rect(id);tap(r.centerX(),r.centerY());}
@@ -53,7 +60,7 @@ public class RadarInstrumentation extends Instrumentation {
   e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),1,x+dx,y+dy,0);ui.injectInputEvent(e,true);e.recycle();pause();
  }
  void key(int code){long t=SystemClock.uptimeMillis();ui.injectInputEvent(new KeyEvent(t,t,0,code,0),true);ui.injectInputEvent(new KeyEvent(t,t+20,1,code,0),true);pause();}
- boolean keyboard(){for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;return false;}
+ boolean keyboard(){if(Build.VERSION.SDK_INT>=33)ui.clearCache();for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;return false;}
  void scrollTop(){for(int i=0;i<12;i++){AccessibilityNodeInfo n=find("content_scroll");if(n==null||!n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();}}
  void reveal(String id)throws Exception{
   for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
@@ -63,9 +70,20 @@ public class RadarInstrumentation extends Instrumentation {
  void order(String p,String km,String back,String min)throws Exception{scrollTop();set("pay",p);set("distance",km);set("return_distance",back);set("minutes",min);scrollTop();}
  void shot(String name)throws Exception{Bitmap b=ui.takeScreenshot();if(b==null)throw new AssertionError("Sin captura");try(FileOutputStream f=new FileOutputStream(new File(out,String.format(Locale.US,"%02d_%s.png",++images,name)))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
  void outsideTap(String overlay,int expected)throws Exception{
-  Rect occupied=rect(overlay);
-  for(int i=0;i<24;i++){AccessibilityNodeInfo n=text("zona_"+i);if(n!=null&&n.isVisibleToUser()){Rect r=bounds(n);if(!r.isEmpty()&&!Rect.intersects(occupied,r)){tap(r.centerX(),r.centerY());check(text("Toques recibidos: "+expected)!=null,"Toque exterior llega a otra app #"+expected);return;}}}
-  throw new AssertionError("Sin zona exterior disponible");
+  Rect occupied=rect(overlay);ArrayList<Rect> blocked=new ArrayList<>();blocked.add(occupied);
+  for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD){Rect r=new Rect();w.getBoundsInScreen(r);blocked.add(r);}
+  for(int i=0;i<24;i++){
+   AccessibilityNodeInfo n=text("zona_"+i);if(n==null||!n.isVisibleToUser())continue;Rect r=bounds(n);if(r.isEmpty())continue;
+   for(float fy:new float[]{.5f,.2f,.8f})for(float fx:new float[]{.5f,.2f,.8f}){
+    int x=r.left+Math.round(r.width()*fx),y=r.top+Math.round(r.height()*fy);boolean covered=false;
+    for(Rect cover:blocked)if(cover.contains(x,y)){covered=true;break;}
+    if(covered)continue;
+    tap(x,y);long deadline=SystemClock.uptimeMillis()+5000;boolean received=false;
+    do{received=text("Toques recibidos: "+expected)!=null;if(received)break;SystemClock.sleep(150);}while(SystemClock.uptimeMillis()<deadline);
+    check(received,"Toque exterior llega a otra app #"+expected);return;
+   }
+  }
+  throw new AssertionError("Sin zona exterior visible y libre del teclado");
  }
  boolean serviceRunning()throws Exception{return shell("dumpsys activity services "+APP).contains("ServiceRecord{");}
  void launch()throws Exception{shell("am start -W -f 0x14000000 -n "+APP+"/.MainActivity");pause();}
@@ -109,11 +127,13 @@ public class RadarInstrumentation extends Instrumentation {
   shell("cmd statusbar expand-notifications");pause();
   AccessibilityNodeInfo stopAction=text("CERRAR BURBUJA");
   if(stopAction==null){
-   for(AccessibilityWindowInfo w:ui.getWindows()){
-    AccessibilityNodeInfo expand=walk(w.getRoot(),"com.android.systemui:id/expand_button",null);
+   AccessibilityNodeInfo title=text("Moto Radar activo");
+   for(AccessibilityNodeInfo row=title;row!=null;row=row.getParent()){
+    AccessibilityNodeInfo expand=walk(row,"com.android.systemui:id/expand_button",null);
     if(expand!=null&&expand.isVisibleToUser()){expand.performAction(AccessibilityNodeInfo.ACTION_CLICK);pause();break;}
    }
-   stopAction=text("CERRAR BURBUJA");
+   long actionDeadline=SystemClock.uptimeMillis()+5000;
+   do{stopAction=text("CERRAR BURBUJA");if(stopAction!=null)break;SystemClock.sleep(150);}while(SystemClock.uptimeMillis()<actionDeadline);
   }
   check(stopAction!=null,"Notificación ofrece acción de cierre");
   Rect stopBounds=bounds(stopAction);tap(stopBounds.centerX(),stopBounds.centerY());shell("cmd statusbar collapse");pause();noOverlay();
