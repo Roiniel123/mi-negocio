@@ -1,0 +1,125 @@
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/AndroidManifest.xml:7: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+    <application android:allowBackup="false" android:label="Moto Radar Flotante"
+                                      ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:61: Warning: Unnecessary; SDK_INT is always >= 26 [ObsoleteSdkInt]
+        if (Build.VERSION.SDK_INT >= 26) {
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/res/drawable-nodpi/ic_launcher.png: Warning: Notification icons must be entirely white [IconColors]
+    /workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:79: Icon used in notification here
+
+   Explanation for issues of type "IconColors":
+   Notification icons and Action Bar icons should only white and shades of
+   gray. See the Android Design Guide for more details. Note that the way Lint
+   decides whether an icon is an action bar icon or a notification icon is
+   based on the filename prefix: ic_menu_ for action bar icons, ic_stat_ for
+   notification icons etc. These correspond to the naming conventions
+   documented in
+   https://d.android.com/r/studio-ui/designer/material/iconography
+
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/res/drawable-nodpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+
+   Explanation for issues of type "IconLauncherShape":
+   According to the Android Design Guide
+   (https://d.android.com/r/studio-ui/designer/material/iconography) your
+   launcher icons should "use a distinct silhouette", a "three-dimensional,
+   front view, with a slight perspective as if viewed from above, so that
+   users perceive some depth."
+
+   The unique silhouette implies that your launcher icon should not be a
+   filled square.
+
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:130: Warning: Custom view `EditText` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        field.setOnTouchListener((v,e)->{
+        ^
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:130: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        field.setOnTouchListener((v,e)->{
+                                 ^
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:208: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        overlay.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_OUTSIDE){releaseInput();return true;}return false;});
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:209: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        if(!open) overlay.setOnTouchListener((v,e)->dragOrToggle(e,true));
+                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:225: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        bubble.setOnTouchListener((v, event) -> dragOrToggle(event, true));
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:225: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        bubble.setOnTouchListener((v, event) -> dragOrToggle(event, true));
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:286: Warning: Custom view `TextView` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        drag.setOnTouchListener((v,e)->dragOrToggle(e,false));
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:286: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        drag.setOnTouchListener((v,e)->dragOrToggle(e,false));
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ClickableViewAccessibility":
+   If a View that overrides onTouchEvent or uses an OnTouchListener does not
+   also implement performClick and call it when clicks are detected, the View
+   may not handle accessibility actions properly. Logic handling the click
+   actions should ideally be placed in View#performClick as some accessibility
+   services invoke performClick when a click action should occur.
+
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/MainActivity.java:48: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                permissionStatus.setText("Primero permite la superposición."); return;
+                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/MainActivity.java:55: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            try {startForegroundService(i);}catch(IllegalStateException|SecurityException e){permissionStatus.setText("Android bloqueó el inicio. Revisa el permiso y vuelve a activar desde esta pantalla.");return;}
+                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/MainActivity.java:56: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            permissionStatus.setText("Burbuja iniciada. Abre iFood o 99Food.");
+                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/MainActivity.java:61: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            permissionStatus.setText("Burbuja detenida.");});
+                                     ~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:388: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            verdict.setText("INGRESA DATOS VÁLIDOS");
+                            ~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:390: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            metrics.setText("Incluye recogida, trayecto, espera y regreso estimado.");
+                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/scratch/1cd4ab1ab336/moto-radar/app/src/main/java/com/motoganancias/flotante/OverlayService.java:440: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        if(settingsError!=null)settingsError.setText("Valores inválidos. Consumo y metas > 0; porcentaje entre 0 y 100.");
+                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+0 errors, 19 warnings

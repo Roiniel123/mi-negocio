@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Moto Radar, OU=Android, O=Moto Radar, C=BR
+Signer #1 certificate SHA-256 digest: f0742f13d014e4e7a3dc3affa2ab977cfe597294e0f89d39eda6ce370bf81698
+Signer #1 certificate SHA-1 digest: 65bb7bdea5b0261839816327d4a5a5f04d3ce185
+Signer #1 certificate MD5 digest: 12f0cf753232ada56a54dbefdb8a0e56
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 3c4811cc306a4396aab45acb69b66940b1d72658be5b9c22aa22148237f0f5ed
+Signer #1 public key SHA-1 digest: 6c686080ad34569e95c8a1f05b9424bd8a689a40
+Signer #1 public key MD5 digest: 20621ef0fa5da3e4e8f4f982b0dece8a

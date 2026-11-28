@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <queries><package android:name="com.motoganancias.flotante"/></queries>
+ <application android:label="Radar QA (solo pruebas)" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
+  <activity android:name=".UnderlayActivity" android:exported="true"/>
+ </application>
+ <instrumentation android:name=".RadarInstrumentation" android:targetPackage="com.motoganancias.qa" android:label="Pruebas reales de superposición"/>
+</manifest>

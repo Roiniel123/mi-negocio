@@ -1,0 +1,123 @@
+package com.motoganancias.qa;
+import android.app.*;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.*;
+import android.graphics.*;
+import android.os.*;
+import android.view.*;
+import android.view.accessibility.*;
+import org.json.*;
+import java.io.*;
+import java.util.*;
+/** Black-box tests against the installed signed APK. No production test hooks. */
+public class RadarInstrumentation extends Instrumentation {
+ static final String APP="com.motoganancias.flotante",QA="com.motoganancias.qa";
+ UiAutomation ui;File out;Bundle args;JSONArray checks=new JSONArray();int images;
+ @Override public void onCreate(Bundle a){super.onCreate(a);args=a;start();}
+ @Override public void onStart(){
+  boolean passed=false;String error="";
+  try{
+   ui=getUiAutomation();AccessibilityServiceInfo i=ui.getServiceInfo();i.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS|AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;ui.setServiceInfo(i);
+   out=new File(getTargetContext().getExternalFilesDir(null),"evidence");out.mkdirs();runChecks();passed=true;
+  }catch(Throwable e){error=android.util.Log.getStackTraceString(e);android.util.Log.e("RadarQA",error);try{shot("failure");}catch(Throwable ignored){}}
+  try{
+   JSONObject r=new JSONObject();r.put("status",passed?"passed":"failed");r.put("api",Build.VERSION.SDK_INT);r.put("android",Build.VERSION.RELEASE);r.put("device",Build.MODEL);r.put("apk_sha256",args.getString("apk_sha256",""));r.put("checks",checks);r.put("count",checks.length());r.put("error",error);
+   r.put("scope","Emulator; independent underlying QA app. No direct iFood/99Food or physical Samsung test.");
+   write("result.json",r.toString(2));write("logcat.txt",shell("logcat -d -v threadtime"));
+  }catch(Throwable e){passed=false;error+="\nEvidence error: "+e;}
+  Bundle r=new Bundle();r.putString("stream",(passed?"MOTO_RADAR_PASSED":"MOTO_RADAR_FAILED")+" checks="+checks.length()+"\n"+error+"\n");finish(passed?Activity.RESULT_OK:Activity.RESULT_CANCELED,r);
+ }
+ void write(String name,String s)throws Exception{try(FileOutputStream f=new FileOutputStream(new File(out,name))){f.write(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));}}
+ String shell(String command)throws Exception{
+  try(ParcelFileDescriptor p=ui.executeShellCommand(command);FileInputStream f=new FileInputStream(p.getFileDescriptor());ByteArrayOutputStream b=new ByteArrayOutputStream()){
+   byte[] buf=new byte[8192];int n;while((n=f.read(buf))!=-1)b.write(buf,0,n);return b.toString("UTF-8");
+  }
+ }
+ void pause(){SystemClock.sleep(450);}
+ void check(boolean ok,String name)throws Exception{JSONObject o=new JSONObject();o.put("name",name);o.put("passed",ok);checks.put(o);android.util.Log.i("RadarQA",(ok?"PASS ":"FAIL ")+name);if(!ok)throw new AssertionError(name);}
+ AccessibilityNodeInfo walk(AccessibilityNodeInfo n,String id,String text){
+  if(n==null)return null;
+  if(id!=null&&id.equals(n.getViewIdResourceName())||text!=null&&(text.equals(String.valueOf(n.getText()))||text.equals(String.valueOf(n.getContentDescription()))))return n;
+  for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo c=walk(n.getChild(i),id,text);if(c!=null)return c;}return null;
+ }
+ AccessibilityNodeInfo find(String id){for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),APP+":id/"+id,null);if(n!=null)return n;}return null;}
+ AccessibilityNodeInfo text(String text){for(AccessibilityWindowInfo w:ui.getWindows()){AccessibilityNodeInfo n=walk(w.getRoot(),null,text);if(n!=null)return n;}return null;}
+ AccessibilityNodeInfo waitNode(String id)throws Exception{long end=SystemClock.uptimeMillis()+10000;do{AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser())return n;SystemClock.sleep(200);}while(SystemClock.uptimeMillis()<end);throw new AssertionError("Control no visible: "+id);}
+ Rect bounds(AccessibilityNodeInfo n){Rect r=new Rect();n.getBoundsInScreen(r);return r;}
+ Rect rect(String id)throws Exception{return bounds(waitNode(id));}
+ void tap(int x,int y){long t=SystemClock.uptimeMillis();MotionEvent d=MotionEvent.obtain(t,t,0,x,y,0),u=MotionEvent.obtain(t,t+80,1,x,y,0);ui.injectInputEvent(d,true);ui.injectInputEvent(u,true);d.recycle();u.recycle();pause();}
+ void click(String id)throws Exception{Rect r=rect(id);tap(r.centerX(),r.centerY());}
+ void swipe(int x,int y,int dx,int dy){
+  long t=SystemClock.uptimeMillis();MotionEvent e=MotionEvent.obtain(t,t,0,x,y,0);ui.injectInputEvent(e,true);e.recycle();
+  for(int i=1;i<=15;i++){SystemClock.sleep(20);e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),2,x+dx*i/15f,y+dy*i/15f,0);ui.injectInputEvent(e,true);e.recycle();}
+  e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),1,x+dx,y+dy,0);ui.injectInputEvent(e,true);e.recycle();pause();
+ }
+ void key(int code){long t=SystemClock.uptimeMillis();ui.injectInputEvent(new KeyEvent(t,t,0,code,0),true);ui.injectInputEvent(new KeyEvent(t,t+20,1,code,0),true);pause();}
+ boolean keyboard(){for(AccessibilityWindowInfo w:ui.getWindows())if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;return false;}
+ void scrollTop(){for(int i=0;i<12;i++){AccessibilityNodeInfo n=find("content_scroll");if(n==null||!n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))break;pause();}}
+ void reveal(String id)throws Exception{
+  for(int i=0;i<12;i++){AccessibilityNodeInfo n=find(id);if(n!=null&&n.isVisibleToUser()&&!bounds(n).isEmpty())return;AccessibilityNodeInfo s=find("content_scroll");if(s==null||!s.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;pause();}waitNode(id);
+ }
+ String value(String id)throws Exception{reveal(id);return String.valueOf(waitNode(id).getText());}
+ void set(String id,String value)throws Exception{reveal(id);click(id);Bundle b=new Bundle();b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value);if(!waitNode(id).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,b))throw new AssertionError("No se puede editar "+id);pause();if(!value.equals(value(id)))throw new AssertionError("Texto incorrecto "+id);key(KeyEvent.KEYCODE_ENTER);}
+ void order(String p,String km,String back,String min)throws Exception{scrollTop();set("pay",p);set("distance",km);set("return_distance",back);set("minutes",min);scrollTop();}
+ void shot(String name)throws Exception{Bitmap b=ui.takeScreenshot();if(b==null)throw new AssertionError("Sin captura");try(FileOutputStream f=new FileOutputStream(new File(out,String.format(Locale.US,"%02d_%s.png",++images,name)))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
+ void outsideTap(String overlay,int expected)throws Exception{
+  Rect occupied=rect(overlay);
+  for(int i=0;i<24;i++){AccessibilityNodeInfo n=text("zona_"+i);if(n!=null&&n.isVisibleToUser()){Rect r=bounds(n);if(!r.isEmpty()&&!Rect.intersects(occupied,r)){tap(r.centerX(),r.centerY());check(text("Toques recibidos: "+expected)!=null,"Toque exterior llega a otra app #"+expected);return;}}}
+  throw new AssertionError("Sin zona exterior disponible");
+ }
+ boolean serviceRunning()throws Exception{return shell("dumpsys activity services "+APP).contains("ServiceRecord{");}
+ void launch()throws Exception{shell("am start -W -n "+APP+"/.MainActivity");pause();}
+ void startBubble()throws Exception{launch();click("start");waitNode("bubble");}
+ void settings()throws Exception{scrollTop();reveal("settings_toggle");click("settings_toggle");}
+ void noOverlay()throws Exception{pause();check(find("panel")==null&&find("bubble")==null,"Sin ventanas flotantes tras cerrar");check(!serviceRunning(),"Servicio completamente detenido");}
+ void runChecks()throws Exception{
+  shell("logcat -c");shell("pm clear "+APP);shell("appops set "+APP+" SYSTEM_ALERT_WINDOW deny");shell("pm grant "+APP+" android.permission.POST_NOTIFICATIONS");launch();
+  check(value("permission_status").contains("Falta"),"Avisa al faltar permiso");click("start");check(find("bubble")==null&&!serviceRunning(),"Sin permiso no inicia servicio");shot("sin_permiso");
+  click("permission");check(shell("dumpsys activity activities").contains("com.android.settings"),"Abre permiso de Android");shell("appops set "+APP+" SYSTEM_ALERT_WINDOW allow");startBubble();
+  check(serviceRunning(),"Servicio activo tras activación");Rect original=rect("bubble");shot("burbuja");
+  shell("am start -W -n "+QA+"/.UnderlayActivity");pause();outsideTap("bubble",1);
+  Rect b=rect("bubble");swipe(b.centerX(),b.centerY(),140,100);Rect moved=rect("bubble");check(Math.abs(moved.left-b.left)>50&&Math.abs(moved.top-b.top)>50,"Burbuja se mueve en ambos ejes");check(find("panel")==null,"Arrastrar no abre panel");
+  click("bubble");Rect p=rect("panel");Bitmap screen=ui.takeScreenshot();check(p.width()<screen.getWidth()*.95&&p.height()<screen.getHeight()*.9,"Panel compacto");screen.recycle();
+  for(String id:new String[]{"panel_less","panel_more","minimize","close"})check(waitNode(id).isVisibleToUser(),"Control visible: "+id);
+  click("pay");long end=SystemClock.uptimeMillis()+6000;while(!keyboard()&&SystemClock.uptimeMillis()<end)pause();check(keyboard(),"Aparece teclado Android");
+  for(KeyEvent k:KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents("16".toCharArray()))ui.injectInputEvent(k,true);pause();check(value("pay").equals("16"),"Entrada real de teclado en panel");shot("teclado");key(KeyEvent.KEYCODE_ENTER);check(!keyboard(),"Hecho oculta teclado");
+  settings();set("fuel_price","6.3");set("consumption","40");set("maintenance","0.15");set("target_hour","25");set("target_km","1.3");set("review_percent","80");reveal("settings_save");click("settings_save");
+  order("16","4","1","20");check(value("verdict").contains("🟢 CONVIENE"),"Verde");String m=value("metrics");check(m.contains("14,46")&&m.contains("43,39/h")&&m.contains("2,89/km"),"Neto, hora y km correctos");shot("verde");
+  order("10.5","5","0","25");check(value("verdict").contains("🟡 REVISAR"),"Amarillo");shot("amarillo");
+  order("6","9","5","60");check(value("verdict").contains("🔴 NO CONVIENE"),"Rojo");shot("rojo");
+  order("1","10","10","60");check(value("metrics").contains("-5,15"),"Pérdida correcta");set("minutes","0");scrollTop();check(value("verdict").contains("VÁLIDOS"),"Rechaza tiempo cero");
+  order("16,5","4","1","20");check(value("metrics").contains("14,96"),"Coma decimal");set("return_distance","-");scrollTop();check(value("verdict").contains("VÁLIDOS"),"Rechaza regreso malformado");
+  order("16","4","1","20");settings();set("consumption","0");reveal("settings_save");click("settings_save");check(value("settings_error").contains("inválidos"),"Rechaza consumo cero");shot("validacion");
+  check(waitNode("close").isVisibleToUser()&&waitNode("minimize").isVisibleToUser(),"Controles fijos al desplazar ajustes");
+  Rect before=rect("panel");click("panel_more");Rect bigger=rect("panel");check(bigger.width()>before.width()&&bigger.height()>before.height(),"Aumenta ancho y alto");click("panel_less");Rect small=rect("panel");check(small.width()<bigger.width()&&small.height()<bigger.height(),"Reduce ancho y alto");
+  click("minimize");check(find("panel")==null,"Minimizar retira panel");click("bubble");settings();check(value("consumption").equals("40.00"),"Valor inválido no persiste");
+  set("review_percent","90");reveal("settings_save");click("settings_save");order("10.5","5","0","25");check(value("verdict").contains("NO CONVIENE"),"Umbral configurable cambia decisión");
+  settings();set("review_percent","80");reveal("settings_save");click("settings_save");scrollTop();reveal("bubble_more");click("bubble_more");click("minimize");check(rect("bubble").width()>original.width(),"B+ aumenta burbuja");
+  click("bubble");reveal("bubble_less");click("bubble_less");click("minimize");check(rect("bubble").width()==original.width(),"B− reduce burbuja");
+  click("bubble");Rect handle=rect("drag_handle"),old=rect("panel");swipe(handle.centerX(),handle.centerY(),30,100);check(rect("panel").top>old.top+40,"Panel se mueve por barra");shot("movido");
+  outsideTap("panel",2);scrollTop();click("pay");pause();outsideTap("panel",3);check(!keyboard(),"Tocar fuera libera teclado");
+  for(int i=0;i<5;i++){click("minimize");waitNode("bubble");click("bubble");waitNode("close");}check(true,"Cinco ciclos sin perder controles");
+  ui.setRotation(UiAutomation.ROTATION_FREEZE_90);SystemClock.sleep(1500);Rect land=rect("panel");screen=ui.takeScreenshot();check(land.left>=0&&land.right<=screen.getWidth()&&land.bottom<=screen.getHeight(),"Rotación mantiene panel dentro de pantalla");screen.recycle();check(waitNode("close").isVisibleToUser(),"Cierre accesible en horizontal");shot("horizontal");
+  ui.setRotation(UiAutomation.ROTATION_FREEZE_0);SystemClock.sleep(1200);click("close");noOverlay();shot("cerrado");
+  startBubble();click("bubble");settings();check(value("consumption").equals("40.00"),"Ajustes sobreviven reiniciar servicio");check(value("review_percent").equals("80.00"),"Umbral persiste");click("close");noOverlay();
+  shell("am force-stop "+APP);startBubble();click("bubble");settings();check(value("consumption").equals("40.00"),"Persistencia tras muerte del proceso");click("minimize");launch();click("stop");noOverlay();
+  startBubble();click("bubble");shell("settings put system font_scale 1.3");SystemClock.sleep(1500);
+  check(waitNode("close").isVisibleToUser()&&waitNode("minimize").isVisibleToUser(),"Controles accesibles con letra grande");shot("letra_grande");
+  click("minimize");shell("settings put system font_scale 1.0");SystemClock.sleep(1000);
+  shell("cmd statusbar expand-notifications");pause();
+  AccessibilityNodeInfo stopAction=text("CERRAR BURBUJA");
+  if(stopAction==null){
+   for(AccessibilityWindowInfo w:ui.getWindows()){
+    AccessibilityNodeInfo expand=walk(w.getRoot(),"com.android.systemui:id/expand_button",null);
+    if(expand!=null&&expand.isVisibleToUser()){expand.performAction(AccessibilityNodeInfo.ACTION_CLICK);pause();break;}
+   }
+   stopAction=text("CERRAR BURBUJA");
+  }
+  check(stopAction!=null,"Notificación ofrece acción de cierre");
+  Rect stopBounds=bounds(stopAction);tap(stopBounds.centerX(),stopBounds.centerY());shell("cmd statusbar collapse");pause();noOverlay();
+  shot("cierre_notificacion");
+  check(!shell("logcat -d -s AndroidRuntime:E").contains("FATAL EXCEPTION"),"Sin excepciones fatales");
+ }
+}

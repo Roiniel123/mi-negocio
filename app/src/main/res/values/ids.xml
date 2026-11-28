@@ -1,0 +1,12 @@
+<resources>
+<item type="id" name="bubble"/><item type="id" name="panel"/><item type="id" name="drag_handle"/>
+<item type="id" name="panel_less"/><item type="id" name="panel_more"/><item type="id" name="minimize"/>
+<item type="id" name="close"/><item type="id" name="bubble_less"/><item type="id" name="bubble_more"/>
+<item type="id" name="pay"/><item type="id" name="distance"/><item type="id" name="return_distance"/>
+<item type="id" name="minutes"/><item type="id" name="verdict"/><item type="id" name="metrics"/>
+<item type="id" name="new_order"/><item type="id" name="settings_toggle"/><item type="id" name="settings_save"/>
+<item type="id" name="fuel_price"/><item type="id" name="consumption"/><item type="id" name="maintenance"/>
+<item type="id" name="target_hour"/><item type="id" name="target_km"/><item type="id" name="review_percent"/>
+<item type="id" name="settings_error"/><item type="id" name="content_scroll"/><item type="id" name="start"/>
+<item type="id" name="stop"/><item type="id" name="permission"/><item type="id" name="permission_status"/>
+</resources>
